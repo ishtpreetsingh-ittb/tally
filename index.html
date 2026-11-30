@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>Tally</title>
+  <meta name="description" content="Daily food photo and macro ledger." />
+
+  <!-- iOS Home Screen Standalone Meta -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Tally" />
+  <meta name="theme-color" content="#F7F5F0" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#111110" media="(prefers-color-scheme: dark)" />
+
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
+
+  <!-- Editorial Typography: Newsreader + Inter + IBM Plex Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Hidden Native Inputs -->
+  <input id="input-camera" class="hidden" type="file" accept="image/*" capture="environment" />
+  <input id="input-library" class="hidden" type="file" accept="image/*" multiple />
+  <input id="input-import-json" class="hidden" type="file" accept="application/json" />
+
+  <div class="app-shell">
+    <!-- Editorial Date Header -->
+    <header class="top-header">
+      <h1 style="margin:0">
+        <button id="btn-today-jump" type="button" class="date-heading-btn">Today</button>
+      </h1>
+      <div class="day-steppers">
+        <button id="btn-prev-day" type="button" class="step-btn" aria-label="Previous day">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <button id="btn-next-day" type="button" class="step-btn" aria-label="Next day">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- VIEW 1: TODAY -->
+    <main id="view-today">
+      <!-- iOS Add to Home Screen Tip -->
+      <div id="banner-ios-install" class="notice hidden">
+        <div>
+          <div class="notice-title">Add Tally to Home Screen</div>
+          <div class="notice-sub">Tap Safari's Share icon below, then choose <strong>Add to Home Screen</strong>.</div>
+        </div>
+        <button id="btn-dismiss-install" type="button" class="step-btn" aria-label="Dismiss">✕</button>
+      </div>
+
+      <!-- Missing Key Notice -->
+      <div id="banner-api-key" class="notice hidden">
+        <div>
+          <div class="notice-title">Connect Google AI Studio key</div>
+          <div class="notice-sub">One-time setup to enable photo portion &amp; label reading.</div>
+        </div>
+        <button id="btn-goto-key" type="button" class="pill-action">Configure</button>
+      </div>
+
+      <!-- Offline Queue Notice -->
+      <div id="banner-offline-queue" class="notice notice-warn hidden">
+        <div>
+          <div id="queue-banner-title" class="notice-title">1 meal queued offline</div>
+          <div id="queue-banner-sub" class="notice-sub">Stored locally. Ready to process when online.</div>
+        </div>
+        <button id="btn-process-queue" type="button" class="pill-action">Process</button>
+      </div>
+
+      <!-- Architectural Calorie & Macro Ledger -->
+      <section class="ledger-summary" aria-label="Daily totals">
+        <div class="kcal-top">
+          <div class="kcal-primary">
+            <span id="rem-calories-num" class="kcal-figure">2,200</span>
+            <span id="rem-calories-lbl" class="kcal-unit">kcal remaining</span>
+          </div>
+          <div class="kcal-ratio"><span id="tot-calories">0</span> / <span id="goal-calories">2,200</span></div>
+        </div>
+
+        <div class="kcal-bar-track">
+          <div id="cal-bar-fill" class="kcal-bar-fill" style="width:0%"></div>
+        </div>
+
+        <div class="macro-columns">
+          <div>
+            <div class="macro-col-label"><span class="swatch" style="background:var(--protein)"></span>Protein</div>
+            <div><span id="tot-protein" class="macro-col-val">0g</span> <span class="macro-col-goal">/ <span id="goal-protein">185</span></span></div>
+            <div class="mini-track"><div id="bar-protein" class="mini-fill" style="width:0%;background:var(--protein)"></div></div>
+          </div>
+
+          <div>
+            <div class="macro-col-label"><span class="swatch" style="background:var(--carbs)"></span>Carbs</div>
+            <div><span id="tot-carbs" class="macro-col-val">0g</span> <span class="macro-col-goal">/ <span id="goal-carbs">200</span></span></div>
+            <div class="mini-track"><div id="bar-carbs" class="mini-fill" style="width:0%;background:var(--carbs)"></div></div>
+          </div>
+
+          <div>
+            <div class="macro-col-label"><span class="swatch" style="background:var(--fat)"></span>Fat</div>
+            <div><span id="tot-fat" class="macro-col-val">0g</span> <span class="macro-col-goal">/ <span id="goal-fat">70</span></span></div>
+            <div class="mini-track"><div id="bar-fat" class="mini-fill" style="width:0%;background:var(--fat)"></div></div>
+          </div>
+        </div>
+
+        <div class="ledger-foot">
+          <span>Fiber <span id="tot-fiber" style="color:var(--ink)">0g</span> / <span id="goal-fiber">30g</span></span>
+          <span id="meal-count-label">0 entries</span>
+        </div>
+      </section>
+
+      <!-- Clean Hairline Capture Bar -->
+      <div class="capture-bar">
+        <button id="btn-quick-camera" type="button" class="cap-btn primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          Camera
+        </button>
+        <button id="btn-quick-label" type="button" class="cap-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg>
+          Label / Menu
+        </button>
+        <button id="btn-quick-library" type="button" class="cap-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          Photos
+        </button>
+      </div>
+
+      <!-- Staples (1-Tap Repeat Items) -->
+      <section aria-label="Staples">
+        <div class="sec-row">
+          <h2 class="sec-label">Staples</h2>
+          <button id="btn-manage-favs" type="button" class="text-action">+ New staple</button>
+        </div>
+        <div id="favorites-strip" class="staples-strip"></div>
+      </section>
+
+      <!-- Chronological Entries -->
+      <section aria-label="Logged entries">
+        <div class="sec-row">
+          <h2 id="meals-heading" class="sec-label">Entries</h2>
+          <button id="btn-text-entry" type="button" class="text-action">+ Text note</button>
+        </div>
+        <div id="meals-list"></div>
+      </section>
+    </main>
+
+    <!-- VIEW 2: HISTORY -->
+    <section id="view-trends" class="hidden" aria-label="7-day history">
+      <div class="kpi-strip">
+        <div class="kpi-cell">
+          <div class="kpi-lbl">7d Avg kcal</div>
+          <div id="stat-avg-kcal" class="kpi-val">0</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-lbl">7d Protein</div>
+          <div id="stat-avg-protein" class="kpi-val" style="color:var(--protein)">0g</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-lbl">Streak</div>
+          <div id="stat-streak" class="kpi-val">0d</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:baseline">
+          <h2 class="panel-title">Calories (Last 7 Days)</h2>
+          <span id="chart-target-lbl" class="mono" style="font-size:11.5px;color:var(--ink-secondary)">Target 2,200</span>
+        </div>
+        <div id="chart-7d-calories" class="bars-7d"></div>
+      </div>
+
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:baseline">
+          <h2 class="panel-title">Protein (Last 7 Days)</h2>
+          <span id="chart-protein-lbl" class="mono" style="font-size:11.5px;color:var(--protein)">Target 185g</span>
+        </div>
+        <div id="chart-7d-protein" class="bars-7d"></div>
+      </div>
+
+      <div class="panel">
+        <h3 class="panel-title">Export &amp; Archive</h3>
+        <p class="panel-desc">Download CSV for spreadsheet review or save a full local JSON backup.</p>
+        <div class="btn-row">
+          <button id="btn-export-csv" type="button" class="btn">Export CSV</button>
+          <button id="btn-export-json" type="button" class="btn">Backup JSON</button>
+          <button id="btn-import-json" type="button" class="btn">Restore</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: SETTINGS -->
+    <section id="view-settings" class="hidden" aria-label="Settings">
+      <div class="panel">
+        <h3 class="panel-title">Daily Targets</h3>
+        <p class="panel-desc">Choose a baseline or enter exact daily targets.</p>
+        <div class="seg-row">
+          <button type="button" class="seg-btn" data-preset="cut">Cut · 2,050</button>
+          <button type="button" class="seg-btn" data-preset="recomp">Recomp · 2,200</button>
+          <button type="button" class="seg-btn" data-preset="maint">Maint · 2,400</button>
+          <button type="button" class="seg-btn" data-preset="bulk">Gain · 2,750</button>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="cfg-kcal">Calories</label>
+            <input id="cfg-kcal" type="number" inputmode="numeric" min="800" max="8000" />
+          </div>
+          <div class="field">
+            <label for="cfg-protein">Protein (g)</label>
+            <input id="cfg-protein" type="number" inputmode="numeric" min="20" max="500" />
+          </div>
+          <div class="field">
+            <label for="cfg-carbs">Carbs (g)</label>
+            <input id="cfg-carbs" type="number" inputmode="numeric" min="0" max="800" />
+          </div>
+          <div class="field">
+            <label for="cfg-fat">Fat (g)</label>
+            <input id="cfg-fat" type="number" inputmode="numeric" min="10" max="300" />
+          </div>
+          <div class="field">
+            <label for="cfg-fiber">Fiber (g)</label>
+            <input id="cfg-fiber" type="number" inputmode="numeric" min="0" max="120" />
+          </div>
+          <div class="field">
+            <label for="cfg-theme">Theme</label>
+            <select id="cfg-theme">
+              <option value="system">System</option>
+              <option value="light">Paper Light</option>
+              <option value="dark">Carbon Dark</option>
+            </select>
+          </div>
+        </div>
+        <button id="btn-save-targets" type="button" class="btn primary full">Save Targets</button>
+      </div>
+
+      <div class="panel">
+        <h3 class="panel-title">Google Sheets Sync</h3>
+        <p class="panel-desc">
+          Mirrors every logged or edited entry to your private Google Sheet so you can review multi-week trends anytime. Paste the Web App URL from your Sheet's <strong>iPhone_Sync_Setup</strong> tab.
+        </p>
+        <div class="field">
+          <label for="cfg-sheet-webhook">Apps Script Web App URL</label>
+          <input id="cfg-sheet-webhook" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" spellcheck="false" />
+        </div>
+        <div class="btn-row">
+          <button id="btn-save-webhook" type="button" class="btn primary">Save &amp; Verify</button>
+          <button id="btn-sync-all-sheet" type="button" class="btn">Sync Pending</button>
+          <button id="btn-copy-apps-script" type="button" class="btn">Copy Script</button>
+        </div>
+        <div id="sheet-sync-status" class="mono" style="margin-top:8px;font-size:11.5px;color:var(--ink-secondary)"></div>
+      </div>
+
+      <div class="panel">
+        <h3 class="panel-title">Vision Key</h3>
+        <p class="panel-desc">
+          Uses your free key from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="color:var(--ink);text-decoration:underline">aistudio.google.com/apikey</a>, stored locally on this iPhone.
+        </p>
+        <div class="field">
+          <label for="cfg-api-key">API Key</label>
+          <input id="cfg-api-key" type="password" placeholder="AIzaSy..." autocomplete="off" spellcheck="false" />
+        </div>
+        <div class="field">
+          <label for="cfg-model">Model</label>
+          <select id="cfg-model">
+            <option value="gemini-4-hydrogen">gemini-4-hydrogen (Free — Default)</option>
+            <option value="gemini-3.8-flash">gemini-3.8-flash (Free)</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Free — Fast)</option>
+            <option value="gemini-4-neon">gemini-4-neon (Paid Tier)</option>
+          </select>
+        </div>
+        <div class="btn-row">
+          <button id="btn-save-key" type="button" class="btn primary">Save Key</button>
+          <button id="btn-test-key" type="button" class="btn">Verify</button>
+        </div>
+        <div id="key-test-result" class="mono" style="margin-top:8px;font-size:11.5px;color:var(--ink-secondary)"></div>
+      </div>
+
+      <div class="panel">
+        <h3 class="panel-title">Saved Staples</h3>
+        <p class="panel-desc">Manage 1-tap repeat meals and drinks.</p>
+        <div id="settings-favs-list" style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px"></div>
+        <button id="btn-settings-add-fav" type="button" class="btn full">+ Add Staple</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Minimalist Architectural Bottom Bar -->
+  <nav class="bottom-bar" aria-label="Navigation">
+    <div class="bottom-bar-inner">
+      <div class="nav-tabs">
+        <button id="tab-today" type="button" class="nav-tab active">Today</button>
+        <button id="tab-trends" type="button" class="nav-tab">History</button>
+        <button id="tab-settings" type="button" class="nav-tab">Settings</button>
+      </div>
+      <button id="btn-center-shutter" type="button" class="nav-log-btn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        Log
+      </button>
+    </div>
+  </nav>
+
+  <!-- SHEET 1: CAPTURE / COMPOSE -->
+  <div id="sheet-capture-backdrop" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="capture-sheet-title">
+    <div class="sheet">
+      <div class="sheet-grabber"></div>
+      <div class="sheet-head">
+        <h2 id="capture-sheet-title" class="sheet-title">New Entry</h2>
+        <button id="btn-close-capture" type="button" class="step-btn" aria-label="Close">✕</button>
+      </div>
+
+      <div id="capture-photos-row" class="photo-row"></div>
+
+      <div class="seg-row" id="capture-mode-chips">
+        <button type="button" class="seg-btn active" data-mode="plate">Plate</button>
+        <button type="button" class="seg-btn" data-mode="label">Label</button>
+        <button type="button" class="seg-btn" data-mode="menu">Menu + Plate</button>
+        <button type="button" class="seg-btn" data-mode="text">Text Only</button>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:10px">
+        <div class="field" style="margin-bottom:0">
+          <label for="capture-meal-slot">Meal</label>
+          <select id="capture-meal-slot">
+            <option value="Breakfast">Breakfast</option>
+            <option value="Lunch">Lunch</option>
+            <option value="Dinner">Dinner</option>
+            <option value="Snack">Snack</option>
+          </select>
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label for="capture-portion-init">Portion</label>
+          <select id="capture-portion-init">
+            <option value="0.5">0.5×</option>
+            <option value="0.75">0.75×</option>
+            <option value="1" selected>1.0×</option>
+            <option value="1.25">1.25×</option>
+            <option value="1.5">1.5×</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="capture-note">Notes (optional — e.g. "ate half, cooked in olive oil")</label>
+        <textarea id="capture-note" rows="2" placeholder="Portion notes, cooking fat, or text description..."></textarea>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <button id="btn-analyze-meal" type="button" class="btn primary full">
+          <span id="analyze-btn-label">Estimate Macros</span>
+        </button>
+        <button id="btn-queue-offline" type="button" class="btn full">
+          Queue Offline
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHEET 2: REVIEW & SCALE -->
+  <div id="sheet-review-backdrop" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="review-sheet-title">
+    <div class="sheet">
+      <div class="sheet-grabber"></div>
+      <div class="sheet-head">
+        <h2 id="review-sheet-title" class="sheet-title">Review Entry</h2>
+        <button id="btn-close-review" type="button" class="step-btn" aria-label="Close">✕</button>
+      </div>
+
+      <div class="field" style="margin-bottom:8px">
+        <input id="rev-title" type="text" placeholder="Dish name" style="font-weight:500" />
+      </div>
+
+      <div id="rev-confidence-line" style="font-size:12px;color:var(--ink-secondary);margin-bottom:12px;line-height:1.4"></div>
+
+      <div style="margin-bottom:5px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-secondary)">Portion</div>
+      <div id="rev-multiplier-row" class="seg-row" style="margin-bottom:10px">
+        <button type="button" class="seg-btn mono" data-mult="0.5">0.5×</button>
+        <button type="button" class="seg-btn mono" data-mult="0.75">0.75×</button>
+        <button type="button" class="seg-btn mono active" data-mult="1">1×</button>
+        <button type="button" class="seg-btn mono" data-mult="1.25">1.25×</button>
+        <button type="button" class="seg-btn mono" data-mult="1.5">1.5×</button>
+        <button type="button" class="seg-btn mono" data-mult="2">2×</button>
+      </div>
+
+      <div class="rev-grid">
+        <div class="rev-cell">
+          <input id="rev-kcal" type="number" inputmode="numeric" />
+          <div class="rev-cell-lbl">kcal</div>
+        </div>
+        <div class="rev-cell">
+          <input id="rev-protein" type="number" step="0.5" inputmode="decimal" style="color:var(--protein)" />
+          <div class="rev-cell-lbl">Protein</div>
+        </div>
+        <div class="rev-cell">
+          <input id="rev-carbs" type="number" step="0.5" inputmode="decimal" style="color:var(--carbs)" />
+          <div class="rev-cell-lbl">Carbs</div>
+        </div>
+        <div class="rev-cell">
+          <input id="rev-fat" type="number" step="0.5" inputmode="decimal" style="color:var(--fat)" />
+          <div class="rev-cell-lbl">Fat</div>
+        </div>
+      </div>
+
+      <div id="rev-items-wrap">
+        <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-secondary);margin-bottom:5px">Components</div>
+        <div id="rev-items-list" class="items-box"></div>
+      </div>
+
+      <div class="field" style="margin-bottom:12px">
+        <label for="rev-refine-note">Adjust via note</label>
+        <div style="display:flex;gap:6px">
+          <input id="rev-refine-note" type="text" placeholder="e.g. half rice, add 1 tbsp butter" />
+          <button id="btn-reanalyze" type="button" class="btn" style="white-space:nowrap">Update</button>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px">
+        <label style="display:inline-flex;align-items:center;gap:7px;font-size:13px;cursor:pointer">
+          <input id="rev-save-fav" type="checkbox" style="width:16px;height:16px;accent-color:var(--ink)" />
+          Save to Staples
+        </label>
+        <select id="rev-meal-slot" style="width:auto;padding:6px 10px;font-size:14px">
+          <option value="Breakfast">Breakfast</option>
+          <option value="Lunch">Lunch</option>
+          <option value="Dinner">Dinner</option>
+          <option value="Snack">Snack</option>
+        </select>
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-save-meal" type="button" class="btn primary" style="flex:1">Save Entry</button>
+        <button id="btn-delete-meal" type="button" class="btn danger hidden">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHEET 3: NEW STAPLE -->
+  <div id="sheet-fav-backdrop" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="fav-sheet-title">
+    <div class="sheet">
+      <div class="sheet-grabber"></div>
+      <div class="sheet-head">
+        <h2 id="fav-sheet-title" class="sheet-title">New Staple</h2>
+        <button id="btn-close-fav" type="button" class="step-btn" aria-label="Close">✕</button>
+      </div>
+      <div class="field">
+        <label for="fav-name">Name</label>
+        <input id="fav-name" type="text" placeholder="e.g. Core Power 42g, Espresso + Oat" />
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="fav-kcal">Calories</label>
+          <input id="fav-kcal" type="number" inputmode="numeric" placeholder="230" />
+        </div>
+        <div class="field">
+          <label for="fav-protein">Protein (g)</label>
+          <input id="fav-protein" type="number" step="0.5" inputmode="decimal" placeholder="42" />
+        </div>
+        <div class="field">
+          <label for="fav-carbs">Carbs (g)</label>
+          <input id="fav-carbs" type="number" step="0.5" inputmode="decimal" placeholder="8" />
+        </div>
+        <div class="field">
+          <label for="fav-fat">Fat (g)</label>
+          <input id="fav-fat" type="number" step="0.5" inputmode="decimal" placeholder="3.5" />
+        </div>
+      </div>
+      <button id="btn-create-fav" type="button" class="btn primary full">Save Staple</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
