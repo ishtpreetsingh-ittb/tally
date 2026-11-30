@@ -7,17 +7,24 @@
   const SETTINGS_KEY = 'tally_settings_v1';
 
   const GOAL_PRESETS = {
-    cut:    { kcal: 2050, protein: 185, carbs: 165, fat: 62, fiber: 30 },
-    recomp: { kcal: 2200, protein: 185, carbs: 200, fat: 70, fiber: 30 },
-    maint:  { kcal: 2400, protein: 185, carbs: 245, fat: 75, fiber: 32 },
-    bulk:   { kcal: 2750, protein: 195, carbs: 305, fat: 82, fiber: 35 }
+    rest:   { kcal: 2260, protein: 159, carbs: 205, fat: 82, fiber: 18 },
+    lift:   { kcal: 2535, protein: 161, carbs: 270, fat: 82, fiber: 22 },
+    tennis: { kcal: 2795, protein: 163, carbs: 333, fat: 82, fiber: 24 },
+    cut:    { kcal: 2050, protein: 165, carbs: 170, fat: 78, fiber: 20 },
+    recomp: { kcal: 2260, protein: 159, carbs: 205, fat: 82, fiber: 18 },
+    maint:  { kcal: 2535, protein: 161, carbs: 270, fat: 82, fiber: 22 },
+    bulk:   { kcal: 2795, protein: 163, carbs: 333, fat: 82, fiber: 24 }
   };
 
   const DEFAULT_FAVORITES = [
-    { id: 'fav-shake', title: 'Protein Shake (2 scoops)', mealType: 'Snack', calories: 250, protein: 48, carbs: 6, fat: 3.5, fiber: 1 },
-    { id: 'fav-espresso', title: 'Double Espresso + Oat', mealType: 'Breakfast', calories: 65, protein: 1.5, carbs: 8, fat: 2.5, fiber: 0.5 },
-    { id: 'fav-eggs', title: '3 Eggs + Sourdough', mealType: 'Breakfast', calories: 360, protein: 23, carbs: 26, fat: 17, fiber: 2 },
-    { id: 'fav-yogurt', title: '0% Greek Yogurt + Berries', mealType: 'Snack', calories: 210, protein: 22, carbs: 26, fat: 1, fiber: 4 }
+    { id: 'fav-prelift', title: 'Pre-Lift: 2 Rice Cakes + 1.5 tbsp Honey', mealType: 'Breakfast', calories: 155, protein: 2, carbs: 37, fat: 0, fiber: 1 },
+    { id: 'fav-meal1-eggs', title: 'Meal 1: 8oz Whites + 3 Boiled Eggs + Berries + PB', mealType: 'Breakfast', calories: 520, protein: 47, carbs: 25, fat: 23, fiber: 5 },
+    { id: 'fav-meal2-chicken', title: 'Meal 2: 8oz GF Chicken + Rice + 1.5 tbsp EVOO + Coconut Water', mealType: 'Lunch', calories: 990, protein: 62, carbs: 118, fat: 27.5, fiber: 2 },
+    { id: 'fav-meal3-salmon', title: 'Meal 3: 6.5oz Wild Sockeye Salmon + Rice + 1 tbsp EVOO', mealType: 'Dinner', calories: 870, protein: 50, carbs: 90, fat: 31.5, fiber: 2 },
+    { id: 'fav-meal3-beef', title: 'Meal 3 Alt: 2 Grass-Fed Beef Patties + Rice + 1 tbsp EVOO', mealType: 'Dinner', calories: 980, protein: 52, carbs: 90, fat: 43.5, fiber: 2 },
+    { id: 'fav-court16-fuel', title: 'Court 16 Add-On: 35g Dextrose + 2 Honey Rice Cakes', mealType: 'Snack', calories: 260, protein: 2, carbs: 63, fat: 0, fiber: 1 },
+    { id: 'fav-bp-collagen', title: 'Blueprint Longevity + Collagen Stack (Bonus)', mealType: 'Breakfast', calories: 110, protein: 20, carbs: 2, fat: 0, fiber: 0 },
+    { id: 'fav-date-tequila', title: 'Blanco Tequila (Neat / Big Rock)', mealType: 'Dinner', calories: 105, protein: 0, carbs: 0, fat: 0, fiber: 0 }
   ];
 
   const APPS_SCRIPT_CODE = `// Tally <-> Google Sheets Auto-Sync Webhook (Extensions -> Apps Script)
@@ -89,11 +96,11 @@ function out_(obj) { return ContentService.createTextOutput(JSON.stringify(obj))
       return {
         apiKey: (raw.apiKey || '').trim(),
         model: raw.model || 'gemini-4-hydrogen',
-        kcal: Number(raw.kcal) || 2200,
-        protein: Number(raw.protein) || 185,
-        carbs: Number(raw.carbs) || 200,
-        fat: Number(raw.fat) || 70,
-        fiber: Number(raw.fiber) || 30,
+        kcal: Number(raw.kcal) || 2535,
+        protein: Number(raw.protein) || 161,
+        carbs: Number(raw.carbs) || 270,
+        fat: Number(raw.fat) || 82,
+        fiber: Number(raw.fiber) || 22,
         theme: raw.theme || 'system',
         sheetWebhook: (raw.sheetWebhook || '').trim(),
         dismissedInstallTip: Boolean(raw.dismissedInstallTip)
@@ -102,11 +109,11 @@ function out_(obj) { return ContentService.createTextOutput(JSON.stringify(obj))
       return {
         apiKey: '',
         model: 'gemini-4-hydrogen',
-        kcal: 2200,
-        protein: 185,
-        carbs: 200,
-        fat: 70,
-        fiber: 30,
+        kcal: 2535,
+        protein: 161,
+        carbs: 270,
+        fat: 82,
+        fiber: 22,
         theme: 'system',
         sheetWebhook: '',
         dismissedInstallTip: false
@@ -1471,11 +1478,11 @@ function out_(obj) { return ContentService.createTextOutput(JSON.stringify(obj))
     });
 
     document.getElementById('btn-save-targets').addEventListener('click', () => {
-      settings.kcal = Math.max(800, Number(document.getElementById('cfg-kcal').value) || 2200);
-      settings.protein = Math.max(20, Number(document.getElementById('cfg-protein').value) || 185);
-      settings.carbs = Math.max(0, Number(document.getElementById('cfg-carbs').value) || 200);
-      settings.fat = Math.max(10, Number(document.getElementById('cfg-fat').value) || 70);
-      settings.fiber = Math.max(0, Number(document.getElementById('cfg-fiber').value) || 30);
+      settings.kcal = Math.max(800, Number(document.getElementById('cfg-kcal').value) || 2535);
+      settings.protein = Math.max(20, Number(document.getElementById('cfg-protein').value) || 161);
+      settings.carbs = Math.max(0, Number(document.getElementById('cfg-carbs').value) || 270);
+      settings.fat = Math.max(10, Number(document.getElementById('cfg-fat').value) || 82);
+      settings.fiber = Math.max(0, Number(document.getElementById('cfg-fiber').value) || 22);
       settings.theme = document.getElementById('cfg-theme').value;
       saveSettings();
       renderToday();
@@ -1578,12 +1585,38 @@ function out_(obj) { return ContentService.createTextOutput(JSON.stringify(obj))
     offlineQueue = await idbGetAll('offlineQueue');
     favorites = await idbGetAll('favorites');
 
-    if (favorites.length === 0 && !localStorage.getItem('tally_seeded_favs')) {
+    if (!localStorage.getItem('tally_ish_bulk_v1')) {
+      const legacyIds = new Set(['fav-shake', 'fav-espresso', 'fav-eggs', 'fav-yogurt']);
+      for (const oldId of legacyIds) {
+        await idbDelete('favorites', oldId);
+      }
+      for (const f of DEFAULT_FAVORITES) {
+        await idbPut('favorites', f);
+      }
+      favorites = await idbGetAll('favorites');
+      // Sort default favorites in canonical daily meal order first
+      const orderMap = new Map(DEFAULT_FAVORITES.map((f, idx) => [f.id, idx]));
+      favorites.sort((a, b) => (orderMap.has(a.id) ? orderMap.get(a.id) : 99) - (orderMap.has(b.id) ? orderMap.get(b.id) : 99));
+
+      if (settings.kcal === 2200 && settings.protein === 185 && settings.carbs === 200 && settings.fat === 70) {
+        settings.kcal = 2535;
+        settings.protein = 161;
+        settings.carbs = 270;
+        settings.fat = 82;
+        settings.fiber = 22;
+        saveSettings();
+      }
+      localStorage.setItem('tally_seeded_favs', '1');
+      localStorage.setItem('tally_ish_bulk_v1', '1');
+    } else if (favorites.length === 0 && !localStorage.getItem('tally_seeded_favs')) {
       for (const f of DEFAULT_FAVORITES) {
         await idbPut('favorites', f);
       }
       favorites = [...DEFAULT_FAVORITES];
       localStorage.setItem('tally_seeded_favs', '1');
+    } else {
+      const orderMap = new Map(DEFAULT_FAVORITES.map((f, idx) => [f.id, idx]));
+      favorites.sort((a, b) => (orderMap.has(a.id) ? orderMap.get(a.id) : 99) - (orderMap.has(b.id) ? orderMap.get(b.id) : 99));
     }
 
     bindEvents();
